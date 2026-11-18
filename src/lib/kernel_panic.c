@@ -1,8 +1,6 @@
 #include <stdarg.h>
 #include "lib/vga.h"
-
-void infloop();
-void do_cli();
+#include "lib/asm_utils.h"
 
 void vkernel_panic(char* fmt, va_list args) {
     do_cli();
