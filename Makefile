@@ -63,3 +63,4 @@ run: build
 
 clean:
 	rm -rf build
+	rm -rf meta

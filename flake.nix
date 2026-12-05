@@ -7,11 +7,8 @@
 
   outputs = { self , nixpkgs ,... }: let
     system = "x86_64-linux";
-  in {
-    devShells."${system}".default = let
-      pkgs = import nixpkgs { inherit system; };
-    in pkgs.mkShell {
-      packages = with pkgs; [
+    pkgs = import nixpkgs { inherit system; };
+    dependencies = with pkgs; [
         gnumake
         nasm
         qemu
@@ -19,11 +16,22 @@
         binutils
         gdb
         php
-      ];
-      
-      shellHook = ''
-        make run ; make clean
-      '';
+    ];
+  in {
+    apps.${system}.default = {
+      type = "app";
+      program = "${pkgs.writeShellApplication {
+        name = "os";
+        runtimeInputs = dependencies;
+        text = ''
+          make run
+        '';
+      }}/bin/os";
     };
+    devShells.${system}.default = pkgs.mkShell {
+      packages = dependencies;
+    };
+
+
   };
 }
