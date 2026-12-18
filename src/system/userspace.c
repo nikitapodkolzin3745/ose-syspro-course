@@ -1,3 +1,4 @@
+#include "system/paging.h"
 #include "system/x86.h"
 #include "system/userspace.h"
 #include "system/interrupts.h"
@@ -18,9 +19,13 @@ void set_userspace_context(
     ctx->esp2 = (u32) user_stack;
 }
 
-void jump_to_userspace(void* user_stack, void (*user_code)(void)) {
+void jump_to_userspace(void (*user_code)(void)) {
+    void* user_stack = (void*)(0x800000 - 4);
 
     context ctx = {0};
     set_userspace_context(&ctx, user_stack, user_code);
+
+    init_vstack();
+
     restore_context(&ctx);
 }

@@ -62,3 +62,17 @@ typedef struct {
 _Static_assert(sizeof(segment_descriptor) == 8, "segment_descriptor must be 8 bytes");
 
 extern volatile segment_descriptor gdt[];
+
+
+typedef struct page_record {
+    u32 P             : 1;
+    u32 RW            : 1;
+    u32 US            : 1;
+    u32 avalible1     : 4;
+    u32 PS            : 1;
+    u32 avalible2     : 4;
+    u32 frame_address : 20;
+} page_record;
+_Static_assert(sizeof(page_record) == 4, "Invalid page_record size");
+
+typedef page_record PE[1024];

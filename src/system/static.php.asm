@@ -131,6 +131,35 @@ int0x42:
   int 0x42
   ret
 
+[GLOBAL exit]
+exit:; int -> !
+  mov eax, [esp+4]
+  int 0x43
+
+
+[GLOBAL enable_paging]
+enable_paging:; PE* -> void
+  mov eax, [esp+4]
+  mov cr3, eax ; CR3 = &PDE
+
+  mov eax, cr4
+  or eax, <?php echo (1 << 4) . "\n"; ?>
+  mov cr4, eax
+
+  mov eax, cr0
+  or eax, <?php echo ((1 << 16) | (1 << 31)) . "\n"; ?>
+  mov cr0, eax
+
+  ret
+
+[GLOBAL disable_paging]
+disable_paging:; void -> void
+  mov eax, cr0
+  and eax, <?php echo ~(1 << 31) . "\n"; ?>
+  mov cr0, eax
+  ret
+
+
 [GLOBAL collect_context_and_handle]
 collect_context_and_handle:
   push dword [esp]

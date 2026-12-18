@@ -2,7 +2,7 @@
 #include "lib/kernel_panic.h"
 
 #define arena ((void*) 0x100000)
-#define arena_size 0x100000
+#define arena_size 0x300000
 #define arena_end ((void*) ((size_t) arena + arena_size))
 
 #define alignment(x, a) ((void*) (((size_t) x + a - 1) & ~(a - 1)))
