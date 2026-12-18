@@ -1,48 +1,15 @@
 #include <stddef.h>
 #include "lib/allocator.h"
-#include "lib/types.h"
+#include "system/interrupts.h"
 #include "lib/kernel_panic.h"
 #include "lib/asm_utils.h"
 #include <stdbool.h>
 
-#pragma pack(push, 1)
-typedef struct {
-    u16 offset_0_15         : 16;
-    u16 segment_selector    : 16;
-    u8  reserved            :  5;
-    u8  fixed_123           :  3;
-    u8  Type                :  3;
-    u8  D                   :  1;
-    u8  fixed_4             :  1;
-    u8  DPL                 :  2;
-    u8  P                   :  1;
-    u16 offset_16_31        : 16;
-} interrupt_descriptor;
-#pragma pack(pop)
-_Static_assert(sizeof(interrupt_descriptor) == 8, "interrupt_descriptor must be 8 bytes");
-
-#pragma pack(push, 1)
-typedef struct {
-    u16 limit;
-    u32 base;
-} pseudo_descriptor;
-#pragma pack(pop)
-_Static_assert(sizeof(pseudo_descriptor) == 6, "pseudo_descriptor must be 6 bytes");
-
-typedef struct {
-    u32 edi, esi, ebp, esp, ebx, edx, ecx, eax;
-    u32 gs, fs, es, ds;
-    u32 vector, error_code; 
-    u32 eip, cs, eflags;
-} context;
-
-extern void collect_context(); 
-extern void collect_context_error();
+extern void collect_context_and_handle(); 
+extern void collect_context_error_and_handle();
 
 void do_lidt(pseudo_descriptor*);
 
-#define GATE_TYPE_TRAP         1
-#define GATE_TYPE_INTERRUPT 0
 
 interrupt_descriptor *IDT;
 
@@ -51,7 +18,7 @@ void init_interrupts(char gate_type) {
 
     for (size_t i = 0; i < 256; i++) {
         char* trampoline = malloc_immortal(10, 1);
-        void (*entry_point)(void) = collect_context;
+        void (*entry_point)(void) = collect_context_and_handle;
         if (
             i == 8                  ||
             (10 <= i && i <= 14)    ||
@@ -59,7 +26,7 @@ void init_interrupts(char gate_type) {
             i == 21                 ||
             i == 29                 ||
             i == 30
-        ) entry_point = collect_context_error;
+        ) entry_point = collect_context_error_and_handle;
         
         // push imm32
         // 0x68 xx xx xx xx
@@ -96,6 +63,10 @@ void init_interrupts(char gate_type) {
 
 void (*handlers[256])(context*) = { NULL };
 
+void register_int(u32 vector, u8 dpl, void (*handler)(context*)) {
+    handlers[vector] = handler;
+    IDT[vector].DPL = dpl;
+}
 
 
 void universal_handler(context* ctx) {

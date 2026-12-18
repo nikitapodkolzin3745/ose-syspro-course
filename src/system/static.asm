@@ -78,10 +78,64 @@ DATA equ 0x10
   ; ?>
 
 [GLOBAL collect_context]
-collect_context:
+collect_context:; context* -> void
+  push eax
+  mov eax, esp      ; esp == &saved_eax
+
+  mov esp, [eax+8]   ; esp = context*
+  lea esp, [esp+76]  ; esp += sizeoff(context*) # стек растет в другую сторону
+
+; заполняем структуру контекстом
+  push ss
+  push esp           ; пока не корректен
+  pushfd
+  push cs
+  push dword [eax+4] ; context->eip = return address
+
+  push dword 0       ; типа error code       
+  push dword 0       ; типа vector
+
+  push ds
+  push es
+  push fs
+  push gs
+
+  pusha
+
+  xchg eax, esp
+
+  lea edx, [esp+8]   ; исходный esp (до вызова collect_context)
+  mov [eax+12], edx  ; context->esp  = исходный esp
+  mov [eax+68], edx  ; context->esp2 = исходный esp
+
+  mov edx, [esp]     ; исходный eax
+  mov [eax+28], edx  ; context->eax = исходный eax
+
+  pop eax
+  ret
+
+[GLOBAL restore_context]
+restore_context:; context* -> !
+  mov esp, [esp+4]
+  popa      ; попа игнорирует esp
+  pop gs
+  pop fs
+  pop es
+  pop ds
+  add esp, 8 ; игнорируем error code и vector
+  iret
+
+[GLOBAL int0x42]
+int0x42:
+  mov eax, [esp+4]
+  int 0x42
+  ret
+
+[GLOBAL collect_context_and_handle]
+collect_context_and_handle:
   push dword [esp]
-[GLOBAL collect_context_error]
-collect_context_error:
+[GLOBAL collect_context_error_and_handle]
+collect_context_error_and_handle:
   push ds
   push es
   push fs
@@ -106,6 +160,7 @@ collect_context_error:
 
   pop ebx
   mov esp, ebx
+
   popa
   pop gs
   pop fs

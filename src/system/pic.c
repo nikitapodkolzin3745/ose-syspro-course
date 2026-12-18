@@ -1,3 +1,4 @@
+#include "system/x86.h"
 #include "lib/types.h"
 #include "lib/asm_utils.h"
 #include "system/interrupts.h"
@@ -14,7 +15,6 @@
 void do_eoi();
 void sleep();
 
-extern void (*handlers[256])(context*);
 
 void init_pic8259(bool aeoi) {
 
